@@ -17,10 +17,10 @@ Only the latest release receives security fixes. actionshelf is before 1.0, so a
 
 ## Verifying a release
 
-Every release is built by `.github/workflows/release.yml` and published to PyPI with trusted publishing, without a long-lived token. The wheel and the source archive carry a signed SLSA provenance and an SPDX SBOM attestation made by that workflow:
+Every release is built by `.github/workflows/release.yml` and attached to its GitHub release. PyPI will receive the same files through trusted publishing, without a long-lived token, once it is set up. The wheel and the source archive carry a signed SLSA provenance and an SPDX SBOM attestation made by that workflow:
 
 ```console
-$ pip download actionshelf==0.1.0 --no-deps -d dist
+$ gh release download v0.1.0 --repo GregoireF/actionshelf --pattern '*.whl' --dir dist
 $ gh attestation verify dist/actionshelf-0.1.0-py3-none-any.whl \
     --repo GregoireF/actionshelf \
     --signer-workflow GregoireF/actionshelf/.github/workflows/release.yml
