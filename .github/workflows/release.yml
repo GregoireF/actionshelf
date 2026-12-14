@@ -156,5 +156,11 @@ jobs:
           gh release create "$TAG" assets/* --verify-tag --title "$TAG" \
             --notes "Changes: https://github.com/${GH_REPO}/blob/${TAG}/CHANGELOG.md. Verify: see SECURITY.md."
           # GitHub signs an attestation for an immutable release. Without one (immutable
-          # releases turned off), the release fails here instead of shipping unsigned.
-          gh release verify "$TAG"
+          # releases turned off), the release fails here instead of shipping unsigned. The
+          # attestation can take a few seconds to appear, so the check waits up to a minute.
+          for _ in 1 2 3 4 5 6; do
+            gh release verify "$TAG" && exit 0
+            sleep 10
+          done
+          echo "::error::no attestation for $TAG after a minute: are immutable releases on?"
+          exit 1
