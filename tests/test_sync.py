@@ -109,15 +109,16 @@ def test_grouped_workflow_and_gate(tmp_path):
     assert gate["if"] == "always()"
     assert set(gate["needs"]) == set(jobs) - {"gate"}
     assert gate["steps"][0]["uses"] == sync.GATE_ACTION
-    # The union of the activity types; each job keeps its own.
+    # The union of the activity types, and every pull request job runs on all of them: a
+    # run started by a title edit must check the code too, or its gate would pass alone.
     assert data["on"]["pull_request"]["types"] == ["opened", "edited", "synchronize", "reopened"]
-    assert "edited" not in jobs["dco"]["if"]
-    assert "github.event.action" in jobs["dco"]["if"]
+    assert all("github.event.action" not in job.get("if", "") for job in jobs.values())
+    assert "github.event_name == 'pull_request'" in jobs["dco"]["if"]
     # A scheduled CodeQL run must not start the pull request checks.
     assert "schedule" in data["on"]
-    assert "github.event.schedule" in jobs["codeql"]["if"]
+    assert jobs["dco"]["if"] == "github.event_name == 'pull_request'"
+    assert jobs["pr-title"]["if"] == "github.event_name == 'pull_request'"
     assert "vars.CODE_SCANNING" in jobs["codeql"]["if"]
-    assert "push" not in jobs["pr-title"]["if"]
 
 
 def test_heal_watches_every_other_workflow(tmp_path):
@@ -304,7 +305,8 @@ def test_merge_group_runs_code_checks_only(tmp_path):
     run(repo)
     data = YAML(typ="safe").load(read(repo, GROUPED))
     assert "merge_group" in data["on"]
-    assert "merge_group" in data["jobs"]["zizmor"]["if"]
+    # zizmor runs on every event of the workflow, merge_group included: no condition.
+    assert "if" not in data["jobs"]["zizmor"]
     assert "merge_group" not in data["jobs"]["pr-title"]["if"]
 
 

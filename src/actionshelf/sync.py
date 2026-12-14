@@ -339,7 +339,6 @@ def _pr_types(entry: Entry) -> tuple[str, ...]:
 def _event_condition(entry: Entry, name: str, union: dict[str, Any], crons: dict[str, str]) -> str | None:
     """Condition restricting a grouped job to the events its entry asked for."""
     parts: list[str] = []
-    all_types = union.get("pull_request", {}).get("types") if isinstance(union.get("pull_request"), dict) else None
     covers_everything = True
     for event in union:
         if event == "schedule":
@@ -356,12 +355,10 @@ def _event_condition(entry: Entry, name: str, union: dict[str, Any], crons: dict
         if event not in entry.triggers:
             covers_everything = False
             continue
-        if event == "pull_request" and all_types and set(_pr_types(entry)) != set(all_types):
-            covers_everything = False
-            types = json.dumps(sorted(_pr_types(entry), key=_PR_TYPE_ORDER.index), separators=(",", ":"))
-            parts.append(f"(github.event_name == 'pull_request' && contains(fromJSON('{types}'), github.event.action))")
-        else:
-            parts.append(f"github.event_name == '{event}'")
+        # Every pull request job runs on every activity type of the workflow, not only its
+        # entry's own: a run that skipped the code checks (after a title edit, say) would
+        # otherwise pass the gate and stand as the latest `gate` result (ADR 0007).
+        parts.append(f"github.event_name == '{event}'")
     if covers_everything:
         return None
     return " || ".join(parts) if parts else "false"
@@ -373,8 +370,9 @@ def render_grouped(
     """Return the body of `actionshelf.yml`: every pull request entry plus the gate.
 
     Each entry is one job. A job runs only on the events its entry declares (a
-    scheduled CodeQL run does not start dco). The `gate` job needs all of them and
-    passes when none failed: `re-actors/alls-green`, with every job allowed to be
+    scheduled CodeQL run does not start dco), but on every pull request activity type of
+    the workflow, so that each pull request run checks everything. The `gate` job needs
+    all of them and passes when none failed: `re-actors/alls-green`, with every job allowed to be
     skipped, because a job skipped by its event or by `CODE_SCANNING` is not a
     failure.
 
