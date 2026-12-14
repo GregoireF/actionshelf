@@ -1,9 +1,11 @@
 # actionshelf
 
 [![ci](https://github.com/GregoireF/actionshelf/actions/workflows/ci.yml/badge.svg)](https://github.com/GregoireF/actionshelf/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/GregoireF/actionshelf?sort=semver)](https://github.com/GregoireF/actionshelf/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![SLSA Build Level 2](https://slsa.dev/images/gh-badge-level2.svg)](SECURITY.md#verifying-a-release)
 
-> Status: pre-alpha, not published yet. Everything below works from a checkout with `uv run actionshelf ...`.
+> Status: pre-alpha. Releases are on GitHub; PyPI comes next.
 
 Most repositories need some of the same GitHub Actions workflows. One needs CodeQL, another a container build, and all of them need zizmor, a signed-off history and Dependabot. Copying those workflows from repository to repository means fixing each copy by hand.
 
@@ -30,6 +32,18 @@ $ actionshelf adopt         # hand the workflows the catalog covers over to it
 $ actionshelf doctor --fix  # fix what can be fixed, report the rest
 $ actionshelf sync --check  # in CI, fail when the generated files are out of date
 ```
+
+## Install
+
+Until actionshelf is on PyPI, install the wheel of its GitHub release with [uv](https://docs.astral.sh/uv/), after checking that its release workflow built it:
+
+```console
+$ gh release download v0.1.0 --repo GregoireF/actionshelf --pattern '*.whl'
+$ gh attestation verify actionshelf-0.1.0-py3-none-any.whl --repo GregoireF/actionshelf
+$ uv tool install ./actionshelf-0.1.0-py3-none-any.whl
+```
+
+The guides write `uvx actionshelf`; with the installed tool, write `actionshelf`. [Verifying a release](SECURITY.md#verifying-a-release) also covers the SBOM.
 
 ## What you get
 

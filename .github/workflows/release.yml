@@ -103,9 +103,13 @@ jobs:
           path: sbom.spdx.json
           if-no-files-found: error
 
+  # PyPI trusts this workflow only once its trusted publisher is set up on pypi.org;
+  # until then the repository variable PYPI_PUBLISH is unset and the release goes to
+  # GitHub alone, with the same attested files.
   publish:
     name: publish to PyPI
     needs: [build, provenance]
+    if: vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-slim
     timeout-minutes: 10
     environment: pypi
@@ -124,6 +128,8 @@ jobs:
   github-release:
     name: GitHub release
     needs: [provenance, publish]
+    # After PyPI when it publishes, without it when it is skipped; never after a failure.
+    if: ${{ !cancelled() && needs.provenance.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) }}
     runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
