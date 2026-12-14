@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+# Site configuration, read by Zensical (docs/adr/0009-documentation.md).
+site_name: actionshelf
+site_url: https://gregoiref.github.io/actionshelf/
+site_description: One catalog of GitHub Actions workflows, one manifest per repository.
+repo_url: https://github.com/GregoireF/actionshelf
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - content.code.copy
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: false
+            members_order: source
+
+nav:
+  - Home: index.md
+  - Tutorials:
+      - Bring an existing repository under actionshelf: tutorials/adopt-an-existing-repository.md
+      - Start a new repository: tutorials/start-a-new-repository.md
+  - How-to guides:
+      - how-to/index.md
+      - Add or remove a workflow: how-to/add-or-remove-a-workflow.md
+      - Configure Dependabot: how-to/configure-dependabot.md
+      - Require the gate: how-to/require-the-gate.md
+      - Resolve a conflict: how-to/resolve-a-conflict.md
+      - Run in CI: how-to/run-in-ci.md
+      - Use a brick: how-to/use-a-brick.md
+      - Use another tool: how-to/use-another-tool.md
+      - Use a local catalog: how-to/use-a-local-catalog.md
+      - Write a catalog entry: how-to/write-a-catalog-entry.md
+      - Release the catalog: how-to/release-the-catalog.md
+      - Publish the docs: how-to/publish-the-docs.md
+  - Reference:
+      - reference/index.md
+      - Command line: reference/cli.md
+      - Manifest: reference/manifest.md
+      - Catalog format: reference/catalog-format.md
+      - Catalog entries: reference/catalog-entries.md
+      - Rules: reference/rules.md
+      - Generated files: reference/generated-files.md
+      - Python API: reference/api.md
+  - Explanation:
+      - explanation/index.md
+      - Architecture: explanation/architecture.md
+      - How an update reaches every repository: explanation/update-flow.md
+      - Who owns a generated file: explanation/ownership.md
+      - Security model: explanation/security-model.md
+      - Solo and team use: explanation/solo-and-team.md
+      - Threat model: explanation/threat-model.md
+  - Decisions: adr/README.md

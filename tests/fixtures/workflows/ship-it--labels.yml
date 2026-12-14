@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Grégoire Favreau
+#
+# Labels as code (docs/design/workflows.md §9), dogfooding: when
+# .github/ship.json or this workflow changes on main, `ship sync --yes`
+# brings the GitHub labels in line with ship's taxonomy and the settings
+# (create, rename, recolour; never deletes). The workflow's own path is there
+# so a new repository gets its labels with the first push of this file, even
+# without a .github/ship.json. ship is built from main itself and reads the
+# job token from GH_TOKEN.
+name: labels
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/ship.json", ".github/workflows/labels.yml"]
+  workflow_dispatch:
+
+# Nothing by default; the job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: labels
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # create and update the repository's labels
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: go run ./cmd/ship sync --yes

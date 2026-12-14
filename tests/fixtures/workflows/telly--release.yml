@@ -1,0 +1,120 @@
+# Release on a "vX.Y.Z" tag. Two jobs, least privilege:
+#   build   – read-only token: tests and coverage gate, Velopack pack (with deltas from the previous
+#             release), real install/uninstall test, SHA256SUMS, signed build provenance (attestation).
+#   publish – needs the protected "release" environment (a maintainer approves), uploads to GitHub Releases.
+# Installed copies of Telly find the new version within 6 h, download it silently and install it when
+# Telly closes. Check a download: gh attestation verify Telly-win-Setup.exe -R <repo>
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  build:
+    name: build, test and pack
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # sign the build provenance (Sigstore)
+      attestations: write # store the attestation
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No cache in a release: a poisoned cache must never reach what we publish (zizmor: cache-poisoning).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: version from the tag
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $v = $env:TAG.TrimStart('v')
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected tag $env:TAG" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - run: dotnet restore Telly.sln --locked-mode
+      - run: dotnet build Telly.sln -c Release --no-restore
+      - run: dotnet tool restore
+      - name: tests and coverage gate
+        shell: pwsh
+        run: ./build/coverage.ps1 -Configuration Release -NoBuild
+      - name: previous release, for small delta updates
+        continue-on-error: true # the very first release has none
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: dotnet vpk download github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --outputDir releases
+      - name: pack
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./build/pack.ps1 -Version $env:VERSION
+      - name: install and uninstall for real before publishing
+        shell: pwsh
+        run: ./build/installer-test.ps1
+      - name: checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem releases -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name |
+            ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } |
+            Set-Content releases/SHA256SUMS.txt -Encoding utf8NoBOM
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            releases/Telly-win-Setup.exe
+            releases/*-full.nupkg
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: releases
+          path: releases/
+          retention-days: 30
+          if-no-files-found: error
+
+  publish:
+    name: publish to GitHub Releases
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    environment: release # protected: a maintainer approves the publication
+    permissions:
+      contents: write # create the release and upload its files
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: releases
+          path: releases
+      - run: dotnet tool restore
+      - name: upload the Velopack release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          dotnet vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --outputDir releases --publish --releaseName "Telly $env:VERSION" --tag $env:TAG
+          if ($LASTEXITCODE) { throw 'vpk upload failed' }
+          gh release upload $env:TAG releases/SHA256SUMS.txt --clobber

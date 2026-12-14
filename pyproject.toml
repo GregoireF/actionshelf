@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+[project]
+name = "actionshelf"
+version = "0.1.0"
+description = "Pick the GitHub Actions workflows a repository needs from a catalog, keep them and Dependabot current, and check them against sourced rules."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Grégoire Favreau", email = "16638358+GregoireF@users.noreply.github.com" }
+]
+keywords = ["github-actions", "workflows", "dependabot", "supply-chain", "ci"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Security",
+]
+requires-python = ">=3.13"
+dependencies = [
+    "msgspec>=0.23.0",
+    "ruamel-yaml>=0.19",
+]
+
+[project.urls]
+Repository = "https://github.com/GregoireF/actionshelf"
+
+[project.scripts]
+actionshelf = "actionshelf:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.1.0",
+]
+docs = [
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.5",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "S", "PT", "D"]
+ignore = ["S101"]  # pytest uses assert
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and benchmarks document themselves through their names and module docstrings.
+"tests/**" = ["D"]
+"bench/**" = ["D103"]
+
+[tool.pytest.ini_options]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--doctest-modules"]
+testpaths = ["tests", "src"]

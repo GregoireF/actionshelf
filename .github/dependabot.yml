@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Written by hand until the catalog is published; then `actionshelf sync` takes it over
+# (solo-safe profile) from .github/actionshelf.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "05:23"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "⬆️"
+      include: scope
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "05:23"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    groups:
+      uv-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "⬆️"
+      include: scope

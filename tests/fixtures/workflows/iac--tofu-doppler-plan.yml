@@ -1,0 +1,33 @@
+name: opentofu · doppler · plan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "terraform/doppler/**"
+      - ".github/workflows/_tofu-*.yml"
+      - ".github/workflows/tofu-doppler-*.yml"
+  # `/plan` on a pull request (commands.yml) runs it on the PR branch
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number that receives the plan comment"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: tofu-doppler-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    uses: ./.github/workflows/_tofu-plan.yml
+    with:
+      stack: terraform/doppler
+      pr: ${{ inputs.pr || '' }}
+    secrets:
+      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}

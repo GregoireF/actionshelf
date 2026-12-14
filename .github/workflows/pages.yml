@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# The documentation site, https://gregoiref.github.io/actionshelf/, built by Zensical
+# from docs/ (Diátaxis pages, Mermaid diagrams, API reference from the docstrings).
+# It documents every actionshelf repository, and the catalog and the action link here.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - src/**
+      - mkdocs.yml
+      - uv.lock
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+# This workflow publishes, so no job reads or writes a cache (rule R7, actionshelf ADR 0011).
+cache-mode: none
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv run --locked --group docs zensical build --strict
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: deploy
+    needs: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write # publish the site
+      id-token: write # prove the deployment comes from this workflow
+    steps:
+      - uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
+      - id: deploy
+        uses: actions/deploy-pages@v5.0.1

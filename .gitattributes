@@ -1,0 +1,5 @@
+# LF everywhere: workflows, run: scripts and generated files must not change with the platform
+# that commits them (actionshelf hashes generated files).
+* text=auto eol=lf
+*.png binary
+*.ico binary

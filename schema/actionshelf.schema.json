@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "Dependabot": {
+      "additionalProperties": false,
+      "description": "The `dependabot:` section of the manifest.\n\nAttributes:\n    profile: `solo-safe` (sync writes dependabot.yml) or `manual` (left alone).\n    ecosystems: `auto` (from detected stacks) or an explicit list.\n    automerge: Semver levels merged without review; empty disables auto-merge.\n    labels: Labels on every Dependabot pull request.\n    assignees: Users assigned to every Dependabot pull request (reviews come from CODEOWNERS).\n    open_pull_requests_limit: Open pull requests per ecosystem (Dependabot default: 5).\n    ignore: Dependencies or versions Dependabot never proposes.\n    timezone: IANA time zone of the weekly slot, e.g. `Europe/Paris` (default: UTC).",
+      "properties": {
+        "assignees": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "automerge": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ecosystems": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "default": "auto"
+        },
+        "ignore": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Ignore"
+          },
+          "type": "array"
+        },
+        "labels": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "open-pull-requests-limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "profile": {
+          "default": "solo-safe",
+          "enum": [
+            "manual",
+            "solo-safe"
+          ]
+        },
+        "timezone": {
+          "default": "UTC",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "Dependabot",
+      "type": "object"
+    },
+    "Ignore": {
+      "additionalProperties": false,
+      "description": "One Dependabot `ignore` rule, optionally limited to one ecosystem.\n\nAttributes:\n    dependency_name: Dependency name or glob, as Dependabot reads it.\n    ecosystem: Only apply to this package ecosystem (default: every ecosystem).\n    versions: Version ranges to skip, e.g. `[\">=2.0.0\"]`.\n    update_types: Semver levels to skip, e.g. `[\"version-update:semver-major\"]`.",
+      "properties": {
+        "dependency-name": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "update-types": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "versions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "dependency-name"
+      ],
+      "title": "Ignore",
+      "type": "object"
+    },
+    "Manifest": {
+      "additionalProperties": false,
+      "description": "The whole `.github/actionshelf.yml`.\n\nAttributes:\n    version: Format version (1).\n    catalog: `owner/repo@ref` of the catalog.\n    workflows: Entry names, or `{name: {input: value}}` to pass inputs.\n    dependabot: The Dependabot section.",
+      "properties": {
+        "catalog": {
+          "type": "string"
+        },
+        "dependabot": {
+          "$ref": "#/$defs/Dependabot"
+        },
+        "version": {
+          "default": 1,
+          "type": "integer"
+        },
+        "workflows": {
+          "default": [],
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "catalog"
+      ],
+      "title": "Manifest",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/GregoireF/actionshelf/main/schema/actionshelf.schema.json",
+  "$ref": "#/$defs/Manifest",
+  "title": "actionshelf manifest"
+}

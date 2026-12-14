@@ -1,0 +1,62 @@
+# Triage without pull_request_target (zizmor: unsafe even when no pull request code runs):
+# `ship label --pr N` puts kind/ and size/ labels computed from the pull request's commits and files,
+# then the author is assigned. ship comes from its checked release, never from the pull request.
+# Pull requests from forks only get a read-only token: the hourly run labels them.
+name: triage
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: triage-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: label and assign pull requests
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # read pull requests and their files, label and assign them
+      issues: write # labels live on the issue side of a pull request
+    steps:
+      # The default branch's scripts, never the pull request's: this job holds a write token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - name: install ship
+        env:
+          SHIP_VERSION: 0.1.2 # pin: ship
+        run: bash .github/scripts/install-ship.sh
+      - name: label and assign the author
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          if [ -n "$PR" ]; then
+            numbers="$PR"
+          else
+            numbers="$(gh pr list --state open --limit 100 --json number --jq '.[].number')"
+          fi
+          status=0
+          for n in $numbers; do
+            ship label --pr "$n" || status=1
+            read -r author assigned < <(gh pr view "$n" --json author,assignees --jq '"\(.author.login) \(.assignees | length)"')
+            if [ "$assigned" = 0 ] && [ -n "$author" ]; then
+              gh pr edit "$n" --add-assignee "$author" || echo "::notice::could not assign $author to #$n"
+            fi
+          done
+          exit "$status"

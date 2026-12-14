@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Python
+__pycache__/
+*.py[oc]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+build/
+dist/
+wheels/
+*.egg-info
+
+# Documentation site (zensical build)
+site/
+.cache/
