@@ -81,5 +81,5 @@ Each ecosystem gets:
 - a weekly schedule on a weekday and at a time between 04:03 and 06:56, both derived from the repository name, in the time zone set by `dependabot.timezone` (UTC by default);
 - `cooldown.default-days: 7`;
 - a group named `<ecosystem>-minor-and-patch` for minor and patch updates;
-- a commit message prefix `⬆️`, with the scope;
+- a commit message prefix from the utils norms, with the scope: `👷 ci` for `github-actions`, `📦️ build` for the other ecosystems;
 - the manifest's `labels`, `assignees`, `open-pull-requests-limit` and the `ignore` rules that apply to this ecosystem.

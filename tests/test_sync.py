@@ -157,6 +157,15 @@ def test_dependabot_options(tmp_path):
     assert all(u["labels"] == ["dependencies"] and u["open-pull-requests-limit"] == 3 for u in dep["updates"])
 
 
+def test_dependabot_commit_prefix_follows_the_norms(tmp_path):
+    repo = make_repo(tmp_path, ["zizmor"])
+    run(repo)
+    dep = YAML(typ="safe").load(read(repo, ".github/dependabot.yml"))
+    by_eco = {u["package-ecosystem"]: u["commit-message"] for u in dep["updates"]}
+    assert by_eco["github-actions"] == {"prefix": "👷 ci", "include": "scope"}
+    assert by_eco["gomod"] == {"prefix": "📦️ build", "include": "scope"}
+
+
 def test_dependabot_timezone(tmp_path):
     repo = make_repo(tmp_path, ["zizmor"])
     run(repo)
