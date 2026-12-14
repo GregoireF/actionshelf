@@ -1,0 +1,144 @@
+# Quality gate of every pull request and of main.
+# The ruleset of main requires only the `ci passed` job: changing the jobs below never requires
+# changing the repository rules. Same structure as GregoireF/kiwa and GregoireF/ship-it.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  format:
+    name: format and style
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+      - run: dotnet restore Telly.sln --locked-mode
+      # .editorconfig rules, whitespace and analyzers, exactly as the IDE applies them.
+      - run: dotnet format Telly.sln --verify-no-changes --no-restore
+
+  test:
+    name: build, tests and coverage
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+      - run: dotnet restore Telly.sln --locked-mode
+      # Analyzers at "latest-recommended", warnings are errors (Directory.Build.props).
+      - run: dotnet build Telly.sln -c Release --no-restore
+      - run: dotnet tool restore
+      - name: tests, then at least 80 % of Telly.Core's lines covered
+        shell: pwsh
+        run: ./build/coverage.ps1 -Configuration Release -NoBuild
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests-and-coverage
+          path: TestResults/
+          retention-days: 14
+
+  installer:
+    name: installer (install, uninstall, nothing left)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+      - name: pack a test version
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: ./build/pack.ps1 -Version "0.0.$env:RUN"
+      - name: install, uninstall keeping the channels, reinstall, uninstall erasing everything
+        shell: pwsh
+        run: ./build/installer-test.ps1
+
+  ci-passed:
+    name: ci passed
+    if: always()
+    needs: [format, test, installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: every job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled|skipped)"'; then exit 1; fi
+
+  # README badges (coverage %, tests passed): written by build/coverage.ps1, published on the `badges`
+  # branch for img.shields.io/endpoint. main only, after the tests; this job alone may write, and only
+  # to that branch (main stays protected and is never written by a workflow).
+  badges:
+    name: publish the badges
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the badges branch
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tests-and-coverage
+          path: results
+      - name: push coverage.json and tests.json to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          pub="$RUNNER_TEMP/badges"
+          git init -q "$pub"
+          if git -C "$pub" fetch -q --depth=1 "https://github.com/$REPO.git" badges 2>/dev/null; then
+            git -C "$pub" checkout -q FETCH_HEAD
+          else
+            git -C "$pub" checkout -q --orphan badges
+          fi
+          cp results/coverage/badges/*.json "$pub/"
+          git -C "$pub" add -A
+          if git -C "$pub" diff --cached --quiet; then echo "No change."; exit 0; fi
+          git -C "$pub" -c user.name=telly-bot -c user.email=telly-bot@users.noreply.github.com \
+            commit -q -m "🍱 chore(badges): coverage and tests of ${GITHUB_SHA::7}"
+          git -C "$pub" push -q "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" HEAD:refs/heads/badges

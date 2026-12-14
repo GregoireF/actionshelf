@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/GregoireF/actionshelf/main/schema/actionshelf.schema.json
+# SPDX-License-Identifier: Apache-2.0
+# actionshelf manifest: the only CI file you edit by hand.
+# `actionshelf sync` generates .github/workflows/* and .github/dependabot.yml from it.
+# This repository runs the catalog it ships; its own tests stay in ci.yml (`ci passed`).
+version: 1
+catalog: GregoireF/actionshelf-catalog@v0.1.0
+workflows:
+  - zizmor
+  - actions-lock
+  - secrets
+  - dependency-review
+  - codeql
+  - pr-title
+  - branch-name
+  - dco
+  - changelog
+  # Files without an SPDX header are annotated in REUSE.toml.
+  - reuse
+  - pr-labels
+  - labels
+  - links
+  - scorecard-publish
+  - stale
+  - keepalive
+  - heal
+dependabot:
+  profile: solo-safe  # cooldown 7 days, grouped updates, majors apart
+  ecosystems: auto   # detected: docker (bench/), github-actions, uv
+  automerge: [patch, minor]
+  timezone: Europe/Paris  # the weekly slot, in the maintainer's time zone

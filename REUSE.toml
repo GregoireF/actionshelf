@@ -1,0 +1,17 @@
+# REUSE.toml: the copyright and license of files that cannot carry a header.
+# A file's own SPDX header wins; `reuse lint` checks that every file is covered.
+# LICENSES/MIT.txt is for the workflows kept as test fixtures, copied with their header.
+version = 1
+
+[[annotations]]
+path = ["**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Grégoire Favreau"
+SPDX-License-Identifier = "Apache-2.0"
+
+# The documentation, under CC-BY-4.0 (actionshelf ADR 0004).
+[[annotations]]
+path = ["docs/**/*.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "changelog.d/**"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Grégoire Favreau"
+SPDX-License-Identifier = "CC-BY-4.0"

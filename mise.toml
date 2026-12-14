@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tools and tasks of the repository. CI runs the same commands (.github/workflows/ci.yml).
+# Settings follow the utils norms: locked versions, verified provenance, and no release
+# younger than 7 days.
+[settings]
+locked = true
+locked_verify_provenance = true
+lockfile_platforms = ['linux-x64', 'macos-arm64', 'windows-x64']
+minimum_release_age = '7d'
+
+[tools]
+'aqua:astral-sh/uv' = '0.13.12'
+
+[tasks.test]
+description = 'Run the tests, the doctests and the documentation checks'
+run = 'uv run --locked pytest'
+
+[tasks.lint]
+description = 'Lint, check the format and the types, and check every file license (REUSE)'
+run = [
+  'uv run --locked ruff check .',
+  'uv run --locked ruff format --check .',
+  'uv run --locked ty check',
+  'uvx --from "reuse[charset-normalizer]==6.3.0" reuse lint',
+]
+
+[tasks.fmt]
+description = 'Format the Python sources'
+run = 'uv run --locked ruff format .'
+
+[tasks.docs]
+description = 'Build the documentation site, failing on any warning'
+run = 'uv run --locked --group docs zensical build --strict'
+
+[tasks.build]
+description = 'Build the wheel and the sdist, then run the wheel on its own'
+# --find-links instead of a dist/*.whl glob, which Windows shells do not expand.
+run = ['uv build', 'uv run --isolated --no-project --find-links dist --with actionshelf actionshelf --version']

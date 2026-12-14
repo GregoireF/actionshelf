@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GregoireF/ship-it/main/schemas/ship.schema.json",
+  // Commit and pull request conventions of this repository. Lengths and
+  // types follow the utils norms (GregoireF/utils, packages/json/norms.json);
+  // the gitmoji placement is left to ship-it.
+  "ship": {
+    "secrets": {
+      // tests/fixtures/workflows/telly--ci.yml pushes with "x-access-token:$GH_TOKEN": an
+      // environment variable in a copied workflow, not a password.
+      "allow": ["fe75ca1f12261e36b41b836c8fa86d6708b80dcafaa6fa014ca3750874410348"]
+    },
+    "commits": {
+      "subjectMaxLength": 50,
+      "headerMaxLength": 72,
+      "bodyWidth": 72,
+      "sign": "always",
+      "signoff": "auto",
+      "scopeFrom": "none",
+      "scopes": [
+        "action",
+        "ci",
+        "deps",
+        "docs",
+        "tests"
+      ]
+    }
+  },
+  "github": {
+    // One area/ label per part of the repository; `ship sync` creates them.
+    "labels": {
+      "areas": [
+        "action",
+        "ci",
+        "docs"
+      ]
+    }
+  }
+}

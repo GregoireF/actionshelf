@@ -1,0 +1,37 @@
+# Labels as code: when this workflow changes on main (or by hand), `ship sync --yes` brings the GitHub
+# labels in line with ship-it's taxonomy (kind/, size/, lifecycle/…): create, rename, recolour; never deletes.
+name: labels
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/labels.yml"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: labels
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: sync labels
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # create and update the repository's labels
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install ship
+        env:
+          SHIP_VERSION: 0.1.2 # pin: ship
+        run: bash .github/scripts/install-ship.sh
+      - name: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ship sync --yes

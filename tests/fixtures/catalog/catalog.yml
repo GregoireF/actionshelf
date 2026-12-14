@@ -1,0 +1,329 @@
+# actionshelf catalog index.
+#
+# Each entry names a reusable workflow of this repository (.github/workflows/<name>.yml)
+# and says how a repository calls it: the triggers of the caller, the permissions its job
+# grants (the called workflow never gets more), and the inputs a manifest may set.
+#
+# Layout of the generated callers (actionshelf docs/reference/generated-files.md):
+#   - entries triggered by `pull_request` without a path filter become jobs of one
+#     workflow, .github/workflows/actionshelf.yml, next to a `gate` job: the only
+#     check a ruleset has to require;
+#   - the other entries get their own caller, .github/workflows/<name>.yml;
+#   - `kind: brick` entries are called from the repository's own workflows (release...).
+#
+# `schedule:` takes `daily`, `weekly` or `monthly`; actionshelf turns it into a cron whose
+# minute, hour and day derive from the repository name, off the hour (GitHub delays
+# scheduled runs "at the start of every hour" under load).
+#
+# `if:` goes on the caller job. Code scanning and the dependency graph need a public
+# repository or Advanced Security, so those entries wait for the repository variable
+# CODE_SCANNING to be "true".
+#
+# `egress:` lists the host:port a job reaches. A job with harden-runner in block mode
+# may allow nothing else (actionshelf catalog-check); entries without it audit until
+# measured. The same list becomes the native egress firewall policy once GitHub ships it.
+version: 1
+
+entries:
+  # --- pull request checks (grouped behind the gate) -----------------------------------
+  zizmor:
+    description: Security audit (zizmor) and syntax check (actionlint) of the workflows.
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+      actions: read
+
+  actions-lock:
+    description: Fail when .github/workflows/actions.lock does not match the workflows (`gh actions-lock --verify`).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+    inputs:
+      ignore-local-actions: {type: boolean, default: false, description: Warn instead of failing on an action used from the workspace (./).}
+
+  codeql:
+    description: CodeQL with the security-extended queries on the detected languages and on the workflows.
+    stacks: [github-actions, go, rust, python, node, dotnet, ruby]
+    if: vars.CODE_SCANNING == 'true'
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+      schedule: weekly
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    inputs:
+      # `auto`: actionshelf writes the CodeQL languages of the detected stacks.
+      languages: {type: string, default: auto, description: JSON list of CodeQL languages.}
+
+  dependency-review:
+    description: Fail a pull request that adds a dependency with a known vulnerability.
+    stacks: [github-actions]
+    if: vars.CODE_SCANNING == 'true'
+    triggers:
+      pull_request:
+    permissions:
+      contents: read
+    inputs:
+      fail-on-severity: {type: string, default: moderate, description: "low, moderate, high or critical."}
+
+  secrets:
+    description: Secrets committed by mistake, found by gitleaks (open source binary, pinned SHA-256) in the commits of a pull request or a push.
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+
+  pr-title:
+    description: Pull request title follows gitmoji + Conventional Commits, checked by ship-it's parser.
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        types: [opened, edited, synchronize, reopened]
+    permissions:
+      contents: read
+
+  branch-name:
+    description: Branch name follows ship-it's conventions (`ship check branch`).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        types: [opened, synchronize, reopened]
+    permissions:
+      contents: read
+
+  dco:
+    description: Every commit of a pull request carries a DCO sign-off, checked by ship-it.
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        types: [opened, synchronize, reopened]
+    permissions:
+      contents: read
+
+  changelog:
+    description: A feat, fix, perf or security pull request adds a changelog.d/ fragment (ship-it's norm and checker).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+    permissions:
+      contents: read
+
+  license-headers:
+    description: Every source file carries its SPDX license header (GregoireF/addlicense).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+    inputs:
+      args: {type: string, default: "--check .", description: Arguments for addlicense.}
+    excludes: [reuse]
+
+  reuse:
+    description: Every file has a known copyright and license, in its header or in REUSE.toml (`reuse lint`).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+    excludes: [license-headers]
+
+  container:
+    description: Lint the Dockerfile (hadolint, pinned SHA-256) and build the image without pushing it.
+    stacks: [docker]
+    triggers:
+      pull_request:
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+    inputs:
+      dockerfile: {type: string, default: Dockerfile, description: Path of the Dockerfile.}
+      context: {type: string, default: ".", description: Build context.}
+
+  authorship:
+    description: The pull request says how it was written, one box of the template's Authorship section, as ship-it's norm asks.
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        types: [opened, edited, synchronize, reopened]
+    permissions:
+      contents: read
+
+  pr-labels:
+    description: Type and size labels on each pull request (`ship label`).
+    stacks: [github-actions]
+    # The apply job only (gh pr edit); compute runs audit-free with a read-only token.
+    egress: [api.github.com:443]
+    triggers:
+      pull_request:
+        types: [opened, synchronize, reopened]
+    permissions:
+      contents: read
+      pull-requests: write
+
+  dependabot-automerge:
+    description: Auto-merge Dependabot pull requests of the allowed update types once required checks pass. Uses `pull_request`, never `pull_request_target`.
+    stacks: [github-actions]
+    # The job calls fetch-metadata and gh, which only reach the GitHub API. Measured on the sandbox before block mode.
+    egress: [api.github.com:443, github.com:443]
+    # Added by `actionshelf sync` when the manifest sets `dependabot.automerge`.
+    managed-by: dependabot.automerge
+    triggers:
+      pull_request:
+    permissions:
+      contents: write
+      pull-requests: write
+    inputs:
+      update-types: {type: string, default: "patch,minor", description: Comma-separated semver levels to merge.}
+      # `actionshelf sync` sets it to the catalog repository: catalog bumps merge at any level.
+      always-merge: {type: string, default: "", description: Comma-separated dependency name prefixes merged at any level.}
+
+  # --- their own caller ----------------------------------------------------------------
+  links:
+    description: Broken links in Markdown files (lychee).
+    stacks: [github-actions]
+    triggers:
+      pull_request:
+        paths: ["**.md"]
+      schedule: weekly
+      workflow_dispatch:
+    permissions:
+      contents: read
+    inputs:
+      paths: {type: string, default: "**/*.md", description: Files lychee checks.}
+
+  scorecard:
+    description: OpenSSF Scorecard to code scanning, without an OIDC token (`scorecard-publish` also publishes the badge).
+    excludes: [scorecard-publish]
+    stacks: [github-actions]
+    if: vars.CODE_SCANNING == 'true'
+    triggers:
+      push:
+        branches: [main]
+      schedule: weekly
+      workflow_dispatch:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      security-events: write
+
+  scorecard-publish:
+    description: OpenSSF Scorecard to code scanning and to the public Scorecard API (README badge); holds an OIDC token.
+    excludes: [scorecard]
+    stacks: [github-actions]
+    if: vars.CODE_SCANNING == 'true'
+    triggers:
+      push:
+        branches: [main]
+      schedule: weekly
+      workflow_dispatch:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      checks: read
+      security-events: write
+      id-token: write
+  labels:
+    description: Repository labels from ship-it's taxonomy and .github/ship.json (`ship sync`); ship-it is the only source of labels.
+    stacks: [github-actions]
+    triggers:
+      push:
+        branches: [main]
+        paths: [.github/ship.json]
+      schedule: monthly
+      workflow_dispatch:
+    permissions:
+      contents: read
+      issues: write
+
+  stale:
+    description: Mark idle issues and pull requests, close idle issues, lock old closed threads.
+    stacks: [github-actions]
+    egress: [api.github.com:443]
+    triggers:
+      schedule: daily
+      workflow_dispatch:
+    permissions:
+      issues: write
+      pull-requests: write
+    inputs:
+      days-before-stale: {type: number, default: 90, description: Days without activity before the stale label.}
+      days-before-issue-close: {type: number, default: 30, description: Days after the label before an issue is closed.}
+
+  keepalive:
+    description: Re-enable the workflows GitHub disabled after 60 days without repository activity.
+    stacks: [github-actions]
+    egress: [api.github.com:443]
+    triggers:
+      schedule: monthly
+      workflow_dispatch:
+    permissions:
+      actions: write
+
+  deployments-prune:
+    description: Keep the newest deployments of each environment and the live one, delete the others, report environments with none.
+    stacks: [github-actions]
+    egress: [api.github.com:443]
+    triggers:
+      schedule: weekly
+      workflow_dispatch:
+    permissions:
+      deployments: write
+    inputs:
+      keep: {type: number, default: 1, description: Deployments kept per environment besides the live one.}
+      dry-run: {type: boolean, default: false, description: List what would be deleted and change nothing.}
+
+  heal:
+    description: Re-run a failed workflow of main or of a schedule once, then open an issue if it fails again; close it when green.
+    stacks: [github-actions]
+    egress: [api.github.com:443]
+    triggers:
+      # `auto`: actionshelf writes the `name:` of every other workflow of the repository.
+      workflow_run:
+        workflows: auto
+        types: [completed]
+    # zizmor flags every workflow_run; this one only reads the run's metadata.
+    trigger-comment: "zizmor: ignore[dangerous-triggers] metadata only, nothing from the run is executed"
+    permissions:
+      actions: write
+      issues: write
+
+  # --- bricks: called from the repository's own workflows -------------------------------
+  release-provenance:
+    description: SLSA provenance and an attested SPDX SBOM for the artifacts of a release job, verified on the spot (signer workflow, source commit).
+    kind: brick
+    stacks: [github-actions]
+    triggers: {}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    inputs:
+      artifact: {type: string, description: Name of the uploaded artifact holding the files.}
+      subject-path: {type: string, description: Files to attest (globs allowed).}
+      sbom: {type: boolean, default: true, description: Also generate and attest an SPDX SBOM (syft).}
+      signer-workflow: {type: string, default: GregoireF/actionshelf-catalog/.github/workflows/release-provenance.yml, description: Workflow that signs; change it in a fork.}

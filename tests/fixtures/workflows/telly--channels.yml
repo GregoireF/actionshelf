@@ -1,0 +1,69 @@
+# Every night: test the channels, sign the list, publish it on the `channels` branch
+# (channels.json + channels.json.sig + report.md). Installed copies of Telly fetch it at start,
+# check the signature, and use it at the next start.
+# The private key is CHANNELS_SIGNING_KEY in Doppler (project telly, config ci). Only this job can
+# read it: the read-only DOPPLER_TOKEN is a secret of the `channels` environment, which only main
+# can use (both managed in GregoireF/iac, terraform/github/telly.tf).
+name: channels
+
+on:
+  schedule:
+    - cron: "30 3 * * *" # 04:30 Paris (winter)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/Telly.App/channels.json", "build/check-channels.ps1"]
+
+permissions: {}
+
+concurrency:
+  group: channels
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: test, sign and publish the channel list
+    runs-on: windows-latest
+    timeout-minutes: 20
+    environment: channels
+    permissions:
+      contents: write # push the channels branch (main is protected and never written by this job)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json # build/sign-channels.cs runs on .NET 10
+      - name: test and sign
+        shell: pwsh
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          # The key only lives in this step's memory: never written to disk or to the log.
+          $secrets = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:DOPPLER_TOKEN" } `
+            -Uri 'https://api.doppler.com/v3/configs/config/secrets/download?format=json'
+          $env:CHANNELS_SIGNING_KEY = $secrets.CHANNELS_SIGNING_KEY
+          if (-not $env:CHANNELS_SIGNING_KEY) { throw 'CHANNELS_SIGNING_KEY is missing in Doppler telly/ci.' }
+          ./build/check-channels.ps1
+      - name: report on the run page
+        shell: pwsh
+        run: Get-Content channels/report.md | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: publish on the channels branch
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $pub = Join-Path $env:RUNNER_TEMP 'channels-branch'
+          git init -q $pub
+          git -C $pub fetch -q --depth=1 "https://github.com/$env:REPO.git" channels 2>$null
+          if ($LASTEXITCODE -eq 0) { git -C $pub checkout -q FETCH_HEAD } else { git -C $pub checkout -q --orphan channels }
+          Copy-Item channels/* $pub -Force
+          git -C $pub add -A
+          git -C $pub diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { 'No change.'; exit 0 }
+          git -C $pub -c user.name=telly-bot -c user.email=telly-bot@users.noreply.github.com `
+            commit -q -m "🍱 chore(channels): liste des chaînes du $(Get-Date -Format yyyy-MM-dd)"
+          # The token is used for this push only (checkout keeps no credentials).
+          git -C $pub push -q "https://x-access-token:$env:GH_TOKEN@github.com/$env:REPO.git" HEAD:refs/heads/channels

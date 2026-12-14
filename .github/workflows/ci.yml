@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# actionshelf's own checks. The catalog's checks (zizmor, actions-lock, secrets, pr-title,
+# dco, changelog...) come from .github/actionshelf.yml once the catalog is published;
+# this file holds what only this repository has: the Python tests on the two systems the
+# CLI meets (Linux runners, Windows workstations), lint, types and the documentation.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+
+permissions: {}
+
+# No job reads or writes a cache (actionshelf ADR 0011).
+cache-mode: none
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-2025]
+        python: ["3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          path: actionshelf
+      # tests/test_sync.py and tests/test_docs.py also read the catalog next to the CLI.
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: GregoireF/actionshelf-catalog
+          persist-credentials: false
+          path: actionshelf-catalog
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: pytest (tests, doctests, docs)
+        working-directory: actionshelf
+        run: uv run --locked pytest
+
+  lint:
+    name: lint and types
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked ty check
+
+  docs:
+    name: docs
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      # --strict: a broken link, a missing page or a docstring mkdocstrings cannot read fails.
+      - run: uv run --locked --group docs zensical build --strict
+
+  build:
+    name: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      - run: uv build
+      # The wheel runs on its own, outside the project environment.
+      - run: uvx --from dist/*.whl actionshelf --version
+
+  gate:
+    name: ci passed
+    if: always()
+    needs: [test, lint, docs, build]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: re-actors/alls-green@v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
