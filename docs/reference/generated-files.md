@@ -31,7 +31,7 @@ jobs:
     permissions: {contents: read, actions: read}
     uses: GregoireF/actionshelf-catalog/.github/workflows/zizmor.yml@9f2c5e1d8a7b4c3e6f0a1b2c3d4e5f60718293a4 # v0.1.0
   dco:
-    if: (github.event_name == 'pull_request' && contains(fromJSON('["opened","synchronize","reopened"]'), github.event.action))
+    if: github.event_name == 'pull_request'
     permissions: {contents: read}
     uses: GregoireF/actionshelf-catalog/.github/workflows/dco.yml@9f2c5e1d8a7b4c3e6f0a1b2c3d4e5f60718293a4 # v0.1.0
   gate:
@@ -50,7 +50,7 @@ jobs:
 
 The example is shortened. `sync` writes block mappings, not the one-line mappings shown here.
 
-A job's `if:` limits it to the events, activity types and schedule of its entry, combined with the entry's own condition. A job that runs on every event of the workflow gets no `if:` for events. `merge_group` is added when an entry runs on `push`, and only those entries run in the merge queue.
+A job's `if:` limits it to the events and schedule of its entry, combined with the entry's own condition. A pull request job runs on every activity type of the workflow, even one its entry does not list, so that each pull request run checks everything before its `gate` passes ([ADR 0007](../adr/0007-grouped-workflow-and-gate.md)). A job that runs on every event of the workflow gets no `if:` for events. `merge_group` is added when an entry runs on `push`, and only those entries run in the merge queue.
 
 ## Other callers
 
