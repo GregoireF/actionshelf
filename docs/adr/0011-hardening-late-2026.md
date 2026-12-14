@@ -23,7 +23,7 @@ Every new syntax below was checked in a primary source, either the official sche
 
 | Tool | What it does not know yet | What the catalog does |
 |---|---|---|
-| actionlint 1.7.12, the latest release (2026-03-30) | `ubuntu-26.04` and `cache-mode`. | The `zizmor` entry ignores exactly these two messages. |
+| actionlint 1.7.12, the latest release (2026-03-30) | `ubuntu-26.04`, `cache-mode` and the `$/` references of rule R3, which it reports as calls with no ref. | The `zizmor` entry ignores exactly these messages. |
 | The VS Code GitHub Actions extension (actions/languageservices) | `cache-mode`, reported as an unexpected value (actions/languageservices#397, github/vscode-github-actions#627). | Nothing: the warning is wrong, and this record says why. Each workflow carries a one-line comment that points here. |
 | zizmor 1.32.0 | It finds the lockfile only from the root of a git checkout. | CI always runs in a checkout. |
 
