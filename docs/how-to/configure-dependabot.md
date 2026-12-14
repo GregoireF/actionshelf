@@ -11,7 +11,7 @@ dependabot:
   automerge: [patch, minor]
 ```
 
-With `solo-safe`, every ecosystem gets the same settings. Updates are checked once a week, on a day and at a time derived from the repository name, so your repositories do not all open pull requests at once. A new version waits 7 days before Dependabot proposes it. Minor and patch updates arrive grouped in one pull request, and each major update arrives on its own. Commit messages start with `⬆️`.
+With `solo-safe`, every ecosystem gets the same settings. Updates are checked once a week, on a day and at a time derived from the repository name, so your repositories do not all open pull requests at once. A new version waits 7 days before Dependabot proposes it. Minor and patch updates arrive grouped in one pull request, and each major update arrives on its own. Commit messages follow the utils norms: `👷 ci(deps): ...` for an action, `📦️ build(deps): ...` for any other dependency.
 
 ## Choose the time zone
 

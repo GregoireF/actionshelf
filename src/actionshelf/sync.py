@@ -65,6 +65,10 @@ CODEQL_LANGUAGES = {
     "ruby": "ruby",
 }
 _DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"]
+# Commit prefix of Dependabot updates, from the utils norms (norms/dependabot.cue): the
+# gitmoji and type of the commit kind, so "👷 ci(deps): ..." for an action update and
+# "📦️ build(deps): ..." for any other. Keyed by "is it github-actions".
+_DEPENDABOT_PREFIX = {True: "👷 ci", False: "📦️ build"}
 
 Action = Literal["create", "update", "delete", "keep", "conflict"]
 
@@ -492,7 +496,7 @@ def render_dependabot(manifest: Manifest, detection: Detection, repo_name: str) 
         item["schedule"] = schedule
         item["cooldown"] = {"default-days": 7}
         item["groups"] = {f"{eco}-minor-and-patch": {"update-types": ["minor", "patch"]}}
-        item["commit-message"] = {"prefix": "⬆️", "include": "scope"}
+        item["commit-message"] = {"prefix": _DEPENDABOT_PREFIX[eco == "github-actions"], "include": "scope"}
         if dep.labels:
             item["labels"] = list(dep.labels)
         if dep.assignees:

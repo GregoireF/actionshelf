@@ -17,7 +17,7 @@ updates:
       github-actions-minor-and-patch:
         update-types: [minor, patch]
     commit-message:
-      prefix: "⬆️"
+      prefix: "👷 ci"
       include: scope
   - package-ecosystem: uv
     directory: /
@@ -32,5 +32,5 @@ updates:
       uv-minor-and-patch:
         update-types: [minor, patch]
     commit-message:
-      prefix: "⬆️"
+      prefix: "📦️ build"
       include: scope

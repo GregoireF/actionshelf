@@ -16,7 +16,7 @@ Each caller job grants exactly the permissions its entry lists in `catalog.yml`,
 
 Schedules are spread. `schedule: weekly` in the catalog becomes a cron derived from the SHA-256 of the repository and entry names, at a minute between 3 and 56 of an hour between 02 and 06 UTC. GitHub documents delays at the start of every hour under load ([events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)). The Dependabot day and time are spread the same way.
 
-The `solo-safe` Dependabot profile takes the ecosystems from `detect` and always adds `github-actions`. It sets a seven-day cooldown, as zizmor's `dependabot-cooldown` audit asks, one grouped pull request for minor and patch updates per ecosystem, majors one by one, and the gitmoji prefix `⬆️` with the scope.
+The `solo-safe` Dependabot profile takes the ecosystems from `detect` and always adds `github-actions`. It sets a 7-day cooldown, as zizmor's `dependabot-cooldown` audit asks, one grouped pull request for minor and patch updates per ecosystem, majors one by one, and the commit prefix of the utils norms with the scope: `👷 ci` for actions, `📦️ build` for the other ecosystems.
 
 ## Evidence
 
