@@ -17,11 +17,19 @@
       "signoff": "auto",
       "scopeFrom": "none",
       "scopes": [
-        "action",
+        "adopt",
+        "baseline",
+        "catalog",
         "ci",
+        "cli",
         "deps",
+        "detect",
         "docs",
-        "tests"
+        "doctor",
+        "policy",
+        "rules",
+        "schema",
+        "sync"
       ]
     }
   },
@@ -29,7 +37,13 @@
     // One area/ label per part of the repository; `ship sync` creates them.
     "labels": {
       "areas": [
-        "action",
+        "cli",
+        "sync",
+        "adopt",
+        "rules",
+        "baseline",
+        "policy",
+        "schema",
         "ci",
         "docs"
       ]
