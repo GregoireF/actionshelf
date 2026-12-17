@@ -6,6 +6,14 @@ Each pull request adds its entry as a fragment in `changelog.d/`, and the fragme
 
 Entries wait in [changelog.d](changelog.d/) until the next release.
 
+## [0.1.1] - 2026-12-17
+
+A security fix for the generated pull request workflow; run `actionshelf sync` after upgrading.
+
+### Security
+
+- Every job of `.github/workflows/actionshelf.yml` runs on every pull request activity type. A title or body edit started a run where the code checks were skipped, and its `gate` passed, so a pull request could become mergeable without them. Run `actionshelf sync` to rewrite the workflow.
+
 ## [0.1.0] - 2026-12-14
 
 First release: one manifest per repository, workflows written from the catalog, and checks backed by published sources. Published on GitHub with build provenance; PyPI comes next.
@@ -25,5 +33,6 @@ First release: one manifest per repository, workflows written from the catalog, 
 - `catalog-check` checks a catalog's inputs, permissions, egress lists and top-level `permissions: {}`.
 - `schema/actionshelf.schema.json` is the JSON Schema of the manifest, which every manifest written by `init` points editors to.
 
-[Unreleased]: https://github.com/GregoireF/actionshelf/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/GregoireF/actionshelf/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/GregoireF/actionshelf/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/GregoireF/actionshelf/releases/tag/v0.1.0

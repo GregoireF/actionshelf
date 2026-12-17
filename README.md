@@ -38,9 +38,9 @@ $ actionshelf sync --check  # in CI, fail when the generated files are out of da
 Until actionshelf is on PyPI, install the wheel of its GitHub release with [uv](https://docs.astral.sh/uv/), after checking that its release workflow built it:
 
 ```console
-$ gh release download v0.1.0 --repo GregoireF/actionshelf --pattern '*.whl'
-$ gh attestation verify actionshelf-0.1.0-py3-none-any.whl --repo GregoireF/actionshelf
-$ uv tool install ./actionshelf-0.1.0-py3-none-any.whl
+$ gh release download v0.1.1 --repo GregoireF/actionshelf --pattern '*.whl'
+$ gh attestation verify actionshelf-0.1.1-py3-none-any.whl --repo GregoireF/actionshelf
+$ uv tool install ./actionshelf-0.1.1-py3-none-any.whl
 ```
 
 The guides write `uvx actionshelf`; with the installed tool, write `actionshelf`. [Verifying a release](SECURITY.md#verifying-a-release) also covers the SBOM.
