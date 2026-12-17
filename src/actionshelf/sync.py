@@ -310,14 +310,21 @@ def render_caller(
     Returns:
         The YAML body, without the ownership header.
     """
+    triggers = _triggers(name, entry, repo_name, workflow_names or [])
+    # Every workflow_run event comes from the default branch, so a group keyed on the ref
+    # would let each run cancel the one before it: one group per watched run instead.
+    if "workflow_run" in triggers:
+        key = "github.event.workflow_run.id || github.ref"
+    else:
+        key = "github.event.pull_request.number || github.ref"
     doc = {
         "name": name,
-        "on": _triggers(name, entry, repo_name, workflow_names or []),
+        "on": triggers,
         "permissions": {},
         # No catalog job uses a cache, and a called workflow never gets more cache than its caller's mode.
         "cache-mode": "none",
         "concurrency": {
-            "group": f"{name}-${{{{ github.event.pull_request.number || github.ref }}}}",
+            "group": f"{name}-${{{{ {key} }}}}",
             "cancel-in-progress": True,
         },
         "jobs": {name: _job(entry, name, inputs, catalog_repo, ref, None)},
