@@ -7,9 +7,27 @@
 
 > Status: pre-alpha. Releases are on GitHub; PyPI comes next.
 
+actionshelf keeps one catalog of workflows and one small manifest per repository. From the manifest it writes short caller workflows that point at the catalog, and Dependabot keeps them current. It can take over the workflows a repository already has without dropping anything they do, and it checks every workflow against a set of rules, each backed by a published source.
+
+## Why
+
 Most repositories need some of the same GitHub Actions workflows. One needs CodeQL, another a container build, and all of them need zizmor, a signed-off history and Dependabot. Copying those workflows from repository to repository means fixing each copy by hand.
 
-actionshelf keeps one catalog of workflows and one small manifest per repository. From the manifest it writes short caller workflows that point at the catalog, and Dependabot keeps them current. It can take over the workflows a repository already has without dropping anything they do, and it checks every workflow against a set of rules, each backed by a published source.
+## Install
+
+Until actionshelf is on PyPI, install the wheel of its GitHub release with [uv](https://docs.astral.sh/uv/), after checking that its release workflow built it:
+
+```console
+$ gh release download v0.1.1 --repo GregoireF/actionshelf --pattern '*.whl'
+$ gh attestation verify actionshelf-0.1.1-py3-none-any.whl --repo GregoireF/actionshelf
+$ uv tool install ./actionshelf-0.1.1-py3-none-any.whl
+```
+
+The guides write `uvx actionshelf`; with the installed tool, write `actionshelf`. [Verifying a release](SECURITY.md#verifying-a-release) also covers the SBOM.
+
+## Quick start
+
+One manifest per repository lists the catalog entries it uses:
 
 ```yaml
 # .github/actionshelf.yml, the only CI file you edit
@@ -32,18 +50,6 @@ $ actionshelf adopt         # hand the workflows the catalog covers over to it
 $ actionshelf doctor --fix  # fix what can be fixed, report the rest
 $ actionshelf sync --check  # in CI, fail when the generated files are out of date
 ```
-
-## Install
-
-Until actionshelf is on PyPI, install the wheel of its GitHub release with [uv](https://docs.astral.sh/uv/), after checking that its release workflow built it:
-
-```console
-$ gh release download v0.1.1 --repo GregoireF/actionshelf --pattern '*.whl'
-$ gh attestation verify actionshelf-0.1.1-py3-none-any.whl --repo GregoireF/actionshelf
-$ uv tool install ./actionshelf-0.1.1-py3-none-any.whl
-```
-
-The guides write `uvx actionshelf`; with the installed tool, write `actionshelf`. [Verifying a release](SECURITY.md#verifying-a-release) also covers the SBOM.
 
 ## What you get
 
@@ -103,6 +109,14 @@ uv run --group docs zensical build --strict    # the site
 ```
 
 actionshelf works alongside [zizmor](https://docs.zizmor.sh). zizmor audits one repository in depth; actionshelf keeps many repositories consistent with one catalog.
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md#reporting-a-vulnerability) describes. [Verifying a release](SECURITY.md#verifying-a-release) checks the provenance of the wheel and its SBOM.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md#what-a-pull-request-needs) lists what a pull request needs, and how the documentation is written.
 
 ## License
 
