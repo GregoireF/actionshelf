@@ -71,7 +71,7 @@ jobs:
     uses: GregoireF/actionshelf-catalog/.github/workflows/stale.yml@9f2c5e1d8a7b4c3e6f0a1b2c3d4e5f60718293a4 # v0.1.0
 ```
 
-A schedule falls between 02:03 and 06:56 UTC, never on the hour, at a minute and hour derived from the repository name.
+A schedule falls between 02:03 and 06:56 UTC, never on the hour, at a minute and hour derived from the repository name. A caller triggered by `workflow_run` keys its group on `github.event.workflow_run.id` instead, since every such run comes from the default branch and would otherwise cancel the one before it.
 
 ## dependabot.yml with solo-safe
 

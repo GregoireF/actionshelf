@@ -130,6 +130,11 @@ def test_heal_watches_every_other_workflow(tmp_path):
     heal = YAML(typ="safe").load(read(repo, ".github/workflows/heal.yml"))
     assert heal["on"]["workflow_run"]["workflows"] == ["CI", "actionshelf", "stale"]
     assert "zizmor: ignore[dangerous-triggers]" in read(repo, ".github/workflows/heal.yml")
+    # Each watched run gets its own heal run: they all come from the default branch, so a
+    # group keyed on the ref would cancel all but the last.
+    assert heal["concurrency"]["group"] == "heal-${{ github.event.workflow_run.id || github.ref }}"
+    stale = YAML(typ="safe").load(read(repo, ".github/workflows/stale.yml"))
+    assert stale["concurrency"]["group"] == "stale-${{ github.event.pull_request.number || github.ref }}"
 
 
 def test_brick_cannot_be_listed(tmp_path):
